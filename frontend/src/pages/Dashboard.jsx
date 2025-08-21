@@ -16,9 +16,7 @@ const Dashboard = () => {
         <p className="text-gray-600 mb-6 leading-relaxed">
           Connecting you to Trusted Doctors, Empowering <br /> Your Health Choices.
         </p>
-        <button className="mt-2 px-6 py-3 bg-[#30C48D] text-white font-semibold rounded-xl hover:bg-[#28b17c] transition duration-300">
-          Book Appointment
-        </button>
+
       </div>
 
       {/* Right Image and Floating Cards */}

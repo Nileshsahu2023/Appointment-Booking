@@ -1,8 +1,10 @@
 import React, { useState } from "react";
+import axios from "axios";
+import Header from "./Header";
+import { useNavigate } from "react-router-dom";
 
 const styles = {
   body: {
-    background: "linear-gradient(to right, #e0f7fa, #f9fbe7)",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
@@ -14,174 +16,152 @@ const styles = {
   container: {
     background: "#fff",
     padding: "40px 30px",
-    borderRadius: "20px",
+    borderRadius: "16px",
     boxShadow: "0 12px 25px rgba(0, 0, 0, 0.15)",
     width: "100%",
-    maxWidth: "420px",
-    transition: "0.3s ease-in-out",
+    maxWidth: "380px",
+    animation: "fadeIn 0.4s ease-in-out",
   },
   h2: {
     textAlign: "center",
-    color: "#1976d2",
+    color: "#3F8EFC",
     marginBottom: "25px",
     fontSize: "28px",
+    fontWeight: "700",
   },
-  formGroup: {
-    marginBottom: "18px",
-  },
-  label: {
-    display: "block",
-    fontSize: "14px",
-    marginBottom: "6px",
-    color: "#444",
-  },
+  formGroup: { marginBottom: "18px" },
+  label: { display: "block", fontSize: "14px", marginBottom: "6px", color: "#444" },
   input: {
     width: "100%",
     padding: "12px",
     border: "1px solid #ccc",
-    borderRadius: "10px",
+    borderRadius: "8px",
     fontSize: "15px",
-    transition: "0.2s ease",
-    marginBottom: "0",
-  },
-  select: {
-    width: "100%",
-    padding: "12px",
-    border: "1px solid #ccc",
-    borderRadius: "10px",
-    fontSize: "15px",
+    outline: "none",
     transition: "0.2s ease",
   },
   button: {
     width: "100%",
     padding: "12px",
-    background: "#1976d2",
+    background: "#3F8EFC",
     color: "#fff",
     border: "none",
-    borderRadius: "10px",
+    borderRadius: "8px",
     fontSize: "16px",
     fontWeight: 600,
     cursor: "pointer",
     marginTop: "10px",
     transition: "background 0.3s ease",
   },
-  loginLink: {
-    textAlign: "center",
-    marginTop: "20px",
-    fontSize: "14px",
-  },
-  link: {
-    color: "#1976d2",
-    textDecoration: "none",
-  },
+  loginLink: { textAlign: "center", marginTop: "15px", fontSize: "14px" },
+  link: { color: "#3F8EFC", textDecoration: "none", fontWeight: "500", cursor: "pointer" },
+  remember: { display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", marginTop: "5px" },
 };
 
-function App() {
+function LoginPage() {
+  const navigate = useNavigate();
+
   const [formData, setFormData] = useState({
-    name: "",
     email: "",
     password: "",
-    role: "patient",
+    remember: false,
   });
 
   const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value,
+      [name]: type === "checkbox" ? checked : value,
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("User signed up:", formData);
-    alert("✅ Signup successful! Welcome, " + formData.name + " 🎉");
-    setFormData({
-      name: "",
-      email: "",
-      password: "",
-      role: "patient",
-    });
+    try {
+      const res = await axios.post("http://localhost:5000/login", {
+        email: formData.email,
+        password: formData.password,
+      });
+
+      if (res.data.success) {
+        const user = res.data.user;
+        sessionStorage.setItem("user", JSON.stringify(user));
+        sessionStorage.setItem("isLoggedIn", "true");
+
+        alert(`✅ Logged in as ${user.email} (${user.role})`);
+
+        if (user.role === "admin") navigate("/admin");
+        else if (user.role === "doctor") navigate("/doctor-profile");
+        else if (user.role === "patient") navigate("/patient-profile");
+        else alert("⚠️ Unknown role, contact admin.");
+      } else {
+        alert("❌ Invalid login credentials");
+      }
+    } catch (error) {
+      console.error("Login error:", error.response?.data || error.message);
+      alert("⚠️ Server error. Try again later.");
+    }
   };
 
   return (
-    <div style={styles.body}>
-      <div style={styles.container}>
-        <h2 style={styles.h2}>Meekol Sign Up</h2>
-        <form onSubmit={handleSubmit}>
-          <div style={styles.formGroup}>
-            <label htmlFor="name" style={styles.label}>
-              Full Name
-            </label>
-            <input
-              style={styles.input}
-              type="text"
-              name="name"
-              id="name"
-              placeholder="e.g. Dr. Aayush Verma"
-              value={formData.name}
-              onChange={handleChange}
-              required
-            />
+    <>
+      <Header />
+      <div style={styles.body}>
+        <div style={styles.container}>
+          <h2 style={styles.h2}>Login</h2>
+          <form onSubmit={handleSubmit}>
+            <div style={styles.formGroup}>
+              <label style={styles.label} htmlFor="email">Email Address</label>
+              <input
+                style={styles.input}
+                type="email"
+                name="email"
+                id="email"
+                placeholder="you@example.com"
+                value={formData.email}
+                onChange={handleChange}
+                required
+              />
+            </div>
+
+            <div style={styles.formGroup}>
+              <label style={styles.label} htmlFor="password">Password</label>
+              <input
+                style={styles.input}
+                type="password"
+                name="password"
+                id="password"
+                placeholder="Enter your password"
+                value={formData.password}
+                onChange={handleChange}
+                required
+              />
+            </div>
+
+            <div style={styles.remember}>
+              <input
+                type="checkbox"
+                name="remember"
+                id="remember"
+                checked={formData.remember}
+                onChange={handleChange}
+              />
+              <label htmlFor="remember">Remember Me</label>
+            </div>
+
+            <button type="submit" style={styles.button}>Log In</button>
+          </form>
+
+          <div style={styles.loginLink}>
+            Don’t have an account?{" "}
+            <span style={styles.link} onClick={() => navigate("/signup")}>
+              Sign Up
+            </span>
           </div>
-          <div style={styles.formGroup}>
-            <label htmlFor="email" style={styles.label}>
-              Email Address
-            </label>
-            <input
-              style={styles.input}
-              type="email"
-              name="email"
-              id="email"
-              placeholder="you@example.com"
-              value={formData.email}
-              onChange={handleChange}
-              required
-            />
-          </div>
-          <div style={styles.formGroup}>
-            <label htmlFor="password" style={styles.label}>
-              Create Password
-            </label>
-            <input
-              style={styles.input}
-              type="password"
-              name="password"
-              id="password"
-              placeholder="Enter a strong password"
-              value={formData.password}
-              onChange={handleChange}
-              required
-            />
-          </div>
-          <div style={styles.formGroup}>
-            <label htmlFor="role" style={styles.label}>
-              I am a:
-            </label>
-            <select
-              style={styles.select}
-              name="role"
-              id="role"
-              value={formData.role}
-              onChange={handleChange}
-              required
-            >
-              <option value="patient">Patient</option>
-              <option value="doctor">Doctor</option>
-            </select>
-          </div>
-          <button type="submit" style={styles.button}>
-            Create Account
-          </button>
-        </form>
-        <div style={styles.loginLink}>
-          Already registered?{" "}
-          <a href="#" style={styles.link}>
-            Log In
-          </a>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
-export default App;
+export default LoginPage;

@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Header from "./Header";
+import { useNavigate } from "react-router-dom";
+
 
 const Admin = () => {
   const [view, setView] = useState("hospital");
   const [hospitals, setHospitals] = useState([]);
   const [doctors, setDoctors] = useState([]);
+  const navigate = useNavigate();
+
 
   const [formData, setFormData] = useState({
     name: "",
@@ -56,8 +60,24 @@ const Admin = () => {
   const handleHospitalChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
 
-  const handleDoctorChange = (e) =>
-    setDoctorData({ ...doctorData, [e.target.name]: e.target.value });
+const handleDoctorChange = (e) => {
+  const { name, value } = e.target;
+
+  setDoctorData((prev) => {
+    const newData = { ...prev, [name]: value };
+
+    // Auto-fill email if typing the name AND email is empty or matches the auto-generated pattern
+    if (name === "name" && (!prev.email || prev.email.endsWith("@gmail.com"))) {
+      const emailName = value.replace(/\s+/g, "").toLowerCase(); // remove spaces & lowercase
+      newData.email = emailName + "@gmail.com";
+    }
+
+    return newData;
+  });
+};
+
+
+
 
   const addHospital = async (e) => {
     e.preventDefault();
@@ -71,28 +91,39 @@ const Admin = () => {
   };
 
   const addDoctor = async (e) => {
-    e.preventDefault();
-    try {
-      await axios.post("http://localhost:5000/doctors", doctorData);
-      setDoctorData({
-        hid: "",
-        name: "",
-        email: "",
-        pass: "",
-        addr: "",
-        dob: "",
-        gender: "",
-        specialisation: "",
-        institute: "",
-        degree: "",
-        phone: "",
-        fees: "",
-      });
-      fetchDoctors();
-    } catch (err) {
-      console.error("Error adding doctor:", err);
-    }
+  e.preventDefault();
+
+  // Ensure HID is a number
+  const payload = {
+    ...doctorData,
+    hid: Number(doctorData.hid),
   };
+
+  try {
+    await axios.post("http://localhost:5000/doctors", payload);
+
+    // Reset form
+    setDoctorData({
+      hid: "",
+      name: "",
+      email: "",
+      pass: "",
+      addr: "",
+      dob: "",
+      gender: "",
+      specialisation: "",
+      institute: "",
+      degree: "",
+      phone: "",
+      fees: "",
+    });
+
+    fetchDoctors(); // Refresh list
+  } catch (err) {
+    console.error("Error adding doctor:", err.response?.data || err.message);
+    alert(err.response?.data?.error || "Failed to add doctor");
+  }
+};
 
   const deleteHospital = async (id) => {
     await axios.delete(`http://localhost:5000/hospitals/${id}`);
@@ -108,6 +139,20 @@ const Admin = () => {
     <>
       <Header />
       <div className="p-4">
+        <div className="flex justify-between items-center mb-4">
+  <h1 className="text-2xl font-bold">Admin Panel</h1>
+  <button
+    onClick={() => {
+      sessionStorage.removeItem("user");
+      sessionStorage.setItem("isLoggedIn", "false");
+      navigate("/"); // Redirect to home page
+    }}
+    className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
+  >
+    Sign Out
+  </button>
+</div>
+
         <div className="mb-4 flex gap-4">
           <button
             onClick={() => setView("hospital")}

@@ -1,150 +1,72 @@
-import React from "react";
+import React, { useState } from "react";
+import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import Header from "./Header";
 
-const CreateNewUser = () => {
+export default function CreateNewUser() {
   const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    NAME: "",
+    DOB: "",
+    PHONE: "",
+    EMAIL: "",
+    PASS: "",
+    GENDER: "",
+    ADDR: "",
+    JOB: "",
+  });
 
-  const handleSubmit = (e) => {
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    navigate("/add-complaint");
+
+    if (!formData.NAME || !formData.PHONE || !formData.PASS) {
+      alert("Name, Phone, and Password are required.");
+      return;
+    }
+
+    try {
+      const res = await axios.post("http://localhost:5000/patients", formData);
+      if (res.data.success) {
+        alert("Account created successfully! Please login.");
+        navigate("/login");
+      }
+    } catch (err) {
+      console.error(err.response?.data || err.message);
+      alert("Failed to create account. " + (err.response?.data?.message || ""));
+    }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-yellow-100 px-4 py-10">
-      <div className="w-full max-w-5xl bg-white p-10 rounded-3xl shadow-2xl">
-        <h1 className="text-4xl font-extrabold text-yellow-600 text-center mb-10">
-          Create New User
-        </h1>
+    <>
+    <Header/>
+    <div className="min-h-screen pt-16 pb-8 flex items-center justify-center bg-gradient-to-b from-gray-50 to-gray-200">
 
-        <form onSubmit={handleSubmit} className="space-y-10">
-          {/* Row 1: Name + Email */}
-          <div className="flex flex-col md:flex-row gap-8">
-            <div className="w-full">
-              <label
-                htmlFor="name"
-                className="block font-semibold text-gray-700 mb-2"
-              >
-                Full Name
-              </label>
-              <input
-                type="text"
-                id="name"
-                placeholder="Enter full name"
-                required
-                className="w-full px-5 py-3 border border-yellow-300 rounded-lg text-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-              />
-            </div>
-
-            <div className="w-full">
-              <label
-                htmlFor="email"
-                className="block font-semibold text-gray-700 mb-2"
-              >
-                Email
-              </label>
-              <input
-                type="email"
-                id="email"
-                placeholder="Enter email address"
-                required
-                className="w-full px-5 py-3 border border-yellow-300 rounded-lg text-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-              />
-            </div>
-          </div>
-
-          {/* Row 2: Phone + Username */}
-          <div className="flex flex-col md:flex-row gap-8">
-            <div className="w-full">
-              <label
-                htmlFor="phone"
-                className="block font-semibold text-gray-700 mb-2"
-              >
-                Phone
-              </label>
-              <input
-                type="tel"
-                pattern="[0-9]{10}"
-                maxLength="10"
-                placeholder="Enter 10-digit phone number"
-                required
-                className="w-full px-5 py-3 border border-yellow-300 rounded-lg text-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-              />
-            </div>
-
-            <div className="w-full">
-              <label
-                htmlFor="username"
-                className="block font-semibold text-gray-700 mb-2"
-              >
-                Username
-              </label>
-              <input
-                type="text"
-                id="username"
-                placeholder="Enter username"
-                required
-                className="w-full px-5 py-3 border border-yellow-300 rounded-lg text-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-              />
-            </div>
-          </div>
-
-          {/* Row 3: Password */}
-          <div className="w-full">
-            <label
-              htmlFor="password"
-              className="block font-semibold text-gray-700 mb-2"
-            >
-              Password
-            </label>
-            <input
-              type="password"
-              id="password"
-              placeholder="Enter password"
-              required
-              className="w-full px-5 py-3 border border-yellow-300 rounded-lg text-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-            />
-          </div>
-
-          {/* Row 4: OTP */}
-          <div className="w-full">
-            <label
-              htmlFor="otp"
-              className="block font-semibold text-gray-700 mb-2"
-            >
-              OTP
-            </label>
-            <input
-              type="number"
-              id="otp"
-              maxLength={4}
-              placeholder="Enter 4 digit OTP"
-              required
-              className="w-full px-5 py-3 border border-yellow-300 rounded-lg text-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-            />
-            <p className="text-sm text-gray-500 mt-1">
-              * OTP has been sent to your mobile number
-            </p>
-          </div>
-
-          {/* Submit */}
-          <div className="text-center">
-            <button
-              type="submit"
-              className="bg-yellow-500 hover:bg-yellow-600 text-white font-semibold text-xl px-10 py-3 rounded-xl transition-all duration-200"
-            >
-              Create Account
-            </button>
-          </div>
+      <div className="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
+        <h2 className="text-2xl font-bold mb-6 text-center">Create New Account</h2>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <input type="text" name="NAME" placeholder="Full Name" value={formData.NAME} onChange={handleChange} className="w-full p-2 border rounded" />
+          <input type="date" name="DOB" placeholder="Date of Birth" value={formData.DOB} onChange={handleChange} className="w-full p-2 border rounded" />
+          <input type="text" name="GENDER" placeholder="Gender" value={formData.GENDER} onChange={handleChange} className="w-full p-2 border rounded" />
+          <input type="text" name="PHONE" placeholder="Phone" value={formData.PHONE} onChange={handleChange} className="w-full p-2 border rounded" />
+          <input type="email" name="EMAIL" placeholder="Email" value={formData.EMAIL} onChange={handleChange} className="w-full p-2 border rounded" />
+          <input type="password" name="PASS" placeholder="Password" value={formData.PASS} onChange={handleChange} className="w-full p-2 border rounded" />
+          <input type="text" name="ADDR" placeholder="Address" value={formData.ADDR} onChange={handleChange} className="w-full p-2 border rounded" />
+          <input type="text" name="JOB" placeholder="Job / Profession" value={formData.JOB} onChange={handleChange} className="w-full p-2 border rounded" />
+          <button type="submit" className="w-full bg-blue-500 hover:bg-blue-600 text-white p-2 rounded mt-4">Sign Up</button>
         </form>
-
-        <p className="mt-8 text-center text-sm text-gray-600">
-          * All fields are required
+        <p className="text-center mt-4 text-gray-500">
+          Already have an account?{" "}
+          <span className="text-blue-500 cursor-pointer" onClick={() => navigate("/login")}>
+            Login
+          </span>
         </p>
-        </div>
-       
+      </div>
     </div>
-    
+    </>
   );
-};
-
-export default CreateNewUser;
+}
